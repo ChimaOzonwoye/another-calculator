@@ -46,7 +46,15 @@
 
 [hidden] { display: none !important; }
 
-body { margin: 0; font-size: 17px; line-height: 1.47; letter-spacing: -0.022em; }
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.47;
+    letter-spacing: -0.022em;
+}
 
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -78,6 +86,8 @@ a:hover { text-decoration: underline; }
 .bar .brand { display: flex; opacity: 1; margin-right: auto; }
 
 main {
+    flex: 1;
+    width: 100%;
     max-width: 600px;
     margin: 0 auto;
     padding: 20px max(20px, env(safe-area-inset-right)) 24px max(20px, env(safe-area-inset-left));
@@ -246,6 +256,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .tray .muted { color: var(--tray-muted); }
 .tray button.plain { color: var(--tray-accent); }
 .tray p:empty { display: none; }
+.tray .credit { margin: 4px 0 0; font-size: 12px; color: var(--tray-muted); }
+.tray .credit a { color: inherit; text-decoration: underline; }
 .big {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
     font-size: 64px;
@@ -368,7 +380,6 @@ footer {
     line-height: 1.5;
     color: var(--muted);
 }
-footer p { margin: 0 0 8px; }
 footer .owner { color: inherit; }
 .card p:empty { margin: 0; }
 

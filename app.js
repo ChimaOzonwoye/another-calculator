@@ -261,7 +261,7 @@ async function selectHome(code) {
     setCurrency("home", code);
     if (state.change) {
         state.change.converted = await convertedText(state.change.price, state.change.code);
-        show("converted", state.change.converted, "muted");
+        showConverted(state.change.converted);
         saveState();
     }
 }
@@ -286,8 +286,13 @@ function drawChange({ code, result, converted }) {
     }
     show("change-note", notes.join(" "), "muted");
     drawPieces("change-pieces", result.pieces, code);
-    show("converted", converted, "muted");
+    showConverted(converted);
     $("change-result").hidden = false;
+}
+
+function showConverted(text) {
+    show("converted", text, "muted");
+    $("rates-credit").hidden = !text.startsWith("The price");
 }
 
 function drawPay({ code, result }) {
@@ -328,12 +333,13 @@ function drawHistory() {
         const button = document.createElement("button");
         const result = document.createElement("span");
         button.type = "button";
+        const change = money(entry.result, entry.code);
         if (entry.kind === "change") {
             button.textContent = `${money(entry.price, entry.code)} paid with ${money(entry.paid, entry.code)}`;
-            result.textContent = `${money(entry.result, entry.code)} change`;
+            result.textContent = entry.result ? `${change} change` : "No change";
         } else {
             button.textContent = `${money(entry.price, entry.code)}, handed ${money(entry.paid, entry.code)}`;
-            result.textContent = `${money(entry.result, entry.code)} back`;
+            result.textContent = entry.result ? `${change} back` : "Exact amount";
         }
         button.append(result);
         button.addEventListener("click", () => reuse(entry));
@@ -475,7 +481,7 @@ $("change-form").addEventListener("submit", async (event) => {
     drawChange(state.change);
     remember({ kind: "change", code, price, paid, result: result.change });
     state.change.converted = await convertedText(price, code);
-    show("converted", state.change.converted, "muted");
+    showConverted(state.change.converted);
     saveState();
 });
 

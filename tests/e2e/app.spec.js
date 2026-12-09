@@ -46,6 +46,14 @@ async function getChange(page, price, paid) {
 
 const pieces = (page, id) => page.locator(`${id} .piece`).allInnerTexts();
 
+test("the footer only carries the copyright", async ({ page }) => {
+    await open(page);
+    await expect(page.locator("footer > *")).toHaveCount(1);
+    await expect(page.locator("footer .owner")).toHaveText(/^© 2026(–\d{4})? Chima Ozonwoye$/);
+    const footer = await page.locator("footer").boundingBox();
+    expect(footer.y + footer.height).toBeGreaterThan(page.viewportSize().height - 80);
+});
+
 test("states what it does and who made it", async ({ page }) => {
     await open(page);
     await expect(page.locator(".brand img")).toHaveAttribute("alt", "Another Calculator");
@@ -109,6 +117,7 @@ test("change in rupee notes, priced in the home currency", async ({ page }) => {
     await expect(page.locator("#change-message")).toHaveText("₹80");
     expect(await pieces(page, "#change-pieces")).toEqual(["₹50", "₹20", "₹10"]);
     await expect(page.locator("#converted")).toHaveText("The price is about $0.24 at today's rate.");
+    await expect(page.locator("#rates-credit")).toHaveText("Rates by ExchangeRate-API");
 });
 
 test("cash rounding in Canada", async ({ page }) => {
@@ -151,6 +160,7 @@ test("wallet picks what to hand over", async ({ page }) => {
     await expect(page.locator("#pay-message")).toHaveText("₹20");
     expect(await pieces(page, "#hand-pieces")).toEqual(["₹10", "₹5\n×2"]);
     await expect(page.locator("#pay-change-message")).toHaveText("Exact amount, no change.");
+    await expect(page.locator("#history-list li").first()).toContainText("Exact amount");
     await page.click("#clear-wallet");
     await expect(page.locator(".wallet-count[data-value='100']")).toHaveValue("0");
 });
@@ -206,6 +216,7 @@ test("works without a connection", async ({ page }) => {
     await getChange(page, 20, 100);
     await expect(page.locator("#change-message")).toHaveText("₹80");
     await expect(page.locator("#converted")).toHaveText("The exchange rate is unavailable right now.");
+    await expect(page.locator("#rates-credit")).toBeHidden();
     await page.context().setOffline(true);
     await expect(page.locator("#offline")).toBeVisible();
     await page.context().setOffline(false);
