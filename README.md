@@ -23,5 +23,3 @@ Think of it as a guide to a new currency, where you select the currency and how 
 4. **What to pay:** enter how many of each note and coin you have and the price, then tap Show what to pay.
 
 Credits to Claude, who did the heavy lifting here.
-
-© 2026 Chima Ozonwoye. All rights reserved.
