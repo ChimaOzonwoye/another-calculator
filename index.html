@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#f5f5f7" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1c1c1e" media="(prefers-color-scheme: dark)">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" href="icons/logo.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Another Calc">
+    <meta name="description" content="Work out your change when you pay cash in another currency.">
+    <title>Another Calculator</title>
+</head>
+<body>
+<header class="bar">
+    <nav>
+        <a class="brand" href="./"><img src="icons/logo.svg" alt="Another Calculator" width="30" height="30"></a>
+    </nav>
+</header>
+
+<main>
+    <p class="intro">Work out your change when you pay cash in another currency.</p>
+    <p id="offline" class="error" hidden>You're offline. Change and what to pay still work. Rates and facts come back when you reconnect.</p>
+
+    <div class="card list">
+        <label class="row">Paying in
+            <select id="currency"></select>
+        </label>
+        <label class="row">Home currency
+            <select id="home"></select>
+        </label>
+    </div>
+
+    <div class="segmented" role="tablist">
+        <button id="tab-change" type="button" role="tab" aria-selected="true">Change</button>
+        <button id="tab-pay" type="button" role="tab" aria-selected="false">What to pay</button>
+    </div>
+
+    <div id="change-panel">
+        <form id="change-form" class="card" novalidate>
+            <div class="grid">
+                <label>Price
+                    <span class="amount"><span class="prefix"></span><input id="price" inputmode="decimal" placeholder="0"></span>
+                </label>
+                <label>Handed over
+                    <span class="amount"><span class="prefix"></span><input id="paid" inputmode="decimal" placeholder="0"></span>
+                </label>
+            </div>
+            <p id="change-error"></p>
+            <button class="wide" type="submit">Get change</button>
+        </form>
+        <section id="change-result" class="tray" hidden>
+            <p class="label">Your change</p>
+            <p id="change-message" class="big"></p>
+            <p id="change-note" class="muted"></p>
+            <div id="change-pieces" class="tiles"></div>
+            <p id="converted" class="muted"></p>
+        </section>
+    </div>
+
+    <div id="pay-panel" hidden>
+        <form id="pay-form" class="card" novalidate>
+            <p id="wallet-hint" class="muted">How many of each do you have?</p>
+            <div id="wallet" class="wallet"></div>
+            <div id="pay-fields">
+                <label>Price
+                    <span class="amount"><span class="prefix"></span><input id="pay-price" inputmode="decimal" placeholder="0"></span>
+                </label>
+                <p id="pay-error"></p>
+                <button class="wide" type="submit">Show what to pay</button>
+            </div>
+        </form>
+        <section id="pay-result" class="tray" hidden>
+            <p class="label">Hand over</p>
+            <p id="pay-message" class="big"></p>
+            <div id="hand-pieces" class="tiles"></div>
+            <p id="pay-change-message" class="muted"></p>
+            <div id="pay-change-pieces" class="tiles"></div>
+        </section>
+    </div>
+
+    <section id="history" class="card" hidden>
+        <div class="head">
+            <h2>History</h2>
+            <button id="clear-history" class="plain" type="button">Clear</button>
+        </div>
+        <ul id="history-list" class="history"></ul>
+    </section>
+
+    <section id="facts" class="card facts" hidden>
+        <h2>Did you know?</h2>
+        <p id="facts-text"></p>
+        <a id="facts-link" href="#" target="_blank" rel="noopener">Read more on Wikipedia</a>
+    </section>
+</main>
+
+<footer>
+    <p>Rates by <a href="https://www.exchangerate-api.com">ExchangeRate-API</a>, updated daily, so converted prices are estimates. Facts from Wikipedia. Notes and coins can change; check with the vendor before you pay.</p>
+    <p><a class="owner" href="https://chimaozonwoye.github.io/portfolio/">&copy; 2026 Chima Ozonwoye. All rights reserved.</a></p>
+</footer>
+
+<script type="module" src="app.js"></script>
+<script data-goatcounter="https://anothercalculator.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body>
+</html>
