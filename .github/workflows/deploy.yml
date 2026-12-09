@@ -37,7 +37,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Collect the site files
-        run: mkdir _site && cp -r index.html app.js cash.js style.css sw.js manifest.webmanifest icons _site/
+        run: mkdir _site && cp -r index.html app.js cash.js currencies.js style.css sw.js manifest.webmanifest icons _site/
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
       - id: deployment

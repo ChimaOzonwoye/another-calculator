@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const USD_RATES = { USD: 1, EUR: 0.9, INR: 85, JPY: 150, CAD: 1.4, ISK: 140 };
+const USD_RATES = { USD: 1, EUR: 0.9, GBP: 0.8, INR: 85, JPY: 150, CAD: 1.4, ISK: 140 };
 const FACTS = {
     title: "Indian rupee",
     extract: "The Indian rupee is the official currency of India.",
@@ -22,11 +22,20 @@ async function mockNetwork(page, { rates = true, facts = FACTS } = {}) {
     await page.route("https://en.wikipedia.org/**", (route) => route.fulfill({ json: facts }));
 }
 
+async function choose(page, id, code, search = code) {
+    await page.click(`#${id}`);
+    await page.fill("#search", search);
+    await page.click(`#picker-list button[data-code=${code}]`);
+    await expect(page.locator(`#${id}`)).toHaveAttribute("data-code", code);
+}
+
 async function open(page, currency = "INR", network) {
     await mockNetwork(page, network);
     await page.goto("./");
-    await expect(page.locator("#currency option").first()).toBeAttached();
-    await page.selectOption("#currency", currency);
+    await expect(page.locator("#currency span")).not.toBeEmpty();
+    if ((await page.locator("#currency").getAttribute("data-code")) !== currency) {
+        await choose(page, "currency", currency);
+    }
 }
 
 async function getChange(page, price, paid) {
@@ -42,14 +51,56 @@ test("states what it does and who made it", async ({ page }) => {
     await expect(page.locator(".brand img")).toHaveAttribute("alt", "Another Calculator");
     await expect(page.locator(".intro")).toHaveText("Work out your change when you pay cash in another currency.");
     const owner = page.locator("footer .owner");
-    await expect(owner).toHaveText("© 2026 Chima Ozonwoye. All rights reserved.");
+    await expect(owner).toHaveText(`© ${new Date().getFullYear() > 2026 ? `2026–${new Date().getFullYear()}` : 2026} Chima Ozonwoye`);
     await expect(owner).toHaveAttribute("href", "https://chimaozonwoye.github.io/portfolio/");
 });
 
-test("lists every currency the rates service knows", async ({ page }) => {
+test("lists every currency the rates service knows, by name, after the recent one", async ({ page }) => {
     await open(page);
-    await expect(page.locator("#currency option[value=ISK]")).toBeAttached();
-    await expect(page.locator("#currency option")).toHaveCount(22);
+    await page.click("#currency");
+    await expect(page.locator("#picker-list button")).toHaveCount(1 + 22);
+    await expect(page.locator("#picker-list button[data-code=ISK]").first()).toContainText("Icelandic Króna");
+});
+
+test("search finds a currency by name, code or country", async ({ page }) => {
+    await open(page);
+    await page.click("#currency");
+    await page.fill("#search", "india");
+    await expect(page.locator("#picker-list button[data-code=INR]")).toContainText("Indian Rupee");
+    await page.fill("#search", "thailand");
+    await expect(page.locator("#picker-list button")).toHaveCount(1);
+    await expect(page.locator("#picker-list button[data-code=THB]")).toContainText("Used in Thailand");
+    await page.fill("#search", "zzz");
+    await expect(page.locator("#picker-list p")).toHaveText('No currency or country matches "zzz".');
+    await page.click("#picker-close");
+    await expect(page.locator("#picker")).toBeHidden();
+});
+
+test("recent currencies come first", async ({ page }) => {
+    await open(page, "JPY");
+    await choose(page, "currency", "CAD");
+    await page.click("#currency");
+    await expect(page.locator("#picker-list h3").first()).toHaveText("Recent");
+    expect(await page.locator("#picker-list li button").evaluateAll((b) => b.slice(0, 2).map((x) => x.dataset.code)))
+        .toEqual(["CAD", "JPY"]);
+});
+
+test("home currency follows the phone's region and updates the price", async ({ browser }) => {
+    const context = await browser.newContext({ locale: "en-GB", serviceWorkers: "block" });
+    const page = await context.newPage();
+    await open(page);
+    await expect(page.locator("#home")).toHaveAttribute("data-code", "GBP");
+    await getChange(page, 20, 100);
+    await expect(page.locator("#converted")).toContainText("£");
+    await choose(page, "home", "USD");
+    await expect(page.locator("#converted")).toHaveText("The price is about $0.24 at today's rate.");
+    await context.close();
+});
+
+test("a decimal comma is understood", async ({ page }) => {
+    await open(page, "EUR");
+    await getChange(page, "7,45", "10");
+    await expect(page.locator("#change-message")).toHaveText("€2.55");
 });
 
 test("change in rupee notes, priced in the home currency", async ({ page }) => {
@@ -91,12 +142,17 @@ test("wallet picks what to hand over", async ({ page }) => {
     await page.click("#tab-pay");
     await page.locator(".wallet-count[data-value='100']").fill("1");
     await page.locator(".wallet-count[data-value='10']").first().fill("1");
-    await page.locator(".wallet-count[data-value='5']").fill("3");
+    for (let i = 0; i < 3; i++) {
+        await page.locator(".wallet label:has(.wallet-count[data-value='5']) .coin").click();
+    }
+    await expect(page.locator(".wallet-count[data-value='5']")).toHaveValue("3");
     await page.fill("#pay-price", "20");
-    await page.click("#pay-form button");
+    await page.click("#pay-form button[type=submit]");
     await expect(page.locator("#pay-message")).toHaveText("₹20");
     expect(await pieces(page, "#hand-pieces")).toEqual(["₹10", "₹5\n×2"]);
     await expect(page.locator("#pay-change-message")).toHaveText("Exact amount, no change.");
+    await page.click("#clear-wallet");
+    await expect(page.locator(".wallet-count[data-value='100']")).toHaveValue("0");
 });
 
 test("wallet without enough cash", async ({ page }) => {
@@ -104,7 +160,7 @@ test("wallet without enough cash", async ({ page }) => {
     await page.click("#tab-pay");
     await page.fill(".wallet-count[data-value='20']", "2");
     await page.fill("#pay-price", "50");
-    await page.click("#pay-form button");
+    await page.click("#pay-form button[type=submit]");
     await expect(page.locator("#pay-error")).toHaveText("Not enough cash in your wallet.");
 });
 
@@ -122,9 +178,9 @@ test("history stays and runs again", async ({ page }) => {
     await getChange(page, 700, 1000);
     await expect(page.locator("#history-list li")).toHaveCount(1);
     await page.reload();
-    await page.selectOption("#currency", "INR");
+    await choose(page, "currency", "INR");
     await page.locator("#history-list button").first().click();
-    await expect(page.locator("#currency")).toHaveValue("JPY");
+    await expect(page.locator("#currency")).toHaveAttribute("data-code", "JPY");
     await expect(page.locator("#change-message")).toHaveText("¥300");
     await page.click("#clear-history");
     await expect(page.locator("#history")).toBeHidden();

@@ -1,5 +1,5 @@
-const CACHE = "another-calculator-v1";
-const SHELL = ["./", "style.css", "app.js", "cash.js", "manifest.webmanifest", "icons/logo.svg"];
+const CACHE = "another-calculator-v2";
+const SHELL = ["./", "style.css", "app.js", "cash.js", "currencies.js", "manifest.webmanifest", "icons/logo.svg"];
 
 self.addEventListener("install", (event) => {
     event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));

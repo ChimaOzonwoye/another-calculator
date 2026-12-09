@@ -91,7 +91,7 @@ h2 { font-size: 21px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 8px
 
 label { display: block; font-size: 13px; font-weight: 600; color: var(--muted); letter-spacing: -0.01em; }
 
-input, select {
+input {
     display: block;
     width: 100%;
     margin-top: 6px;
@@ -105,14 +105,7 @@ input, select {
     -webkit-appearance: none;
     appearance: none;
 }
-select {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%238e8e93' stroke-width='1.6'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 14px center;
-    padding-right: 36px;
-    cursor: pointer;
-}
-input:focus, select:focus { outline: none; border-color: var(--accent); }
+input:focus { outline: none; border-color: var(--accent); }
 input::placeholder { color: var(--muted); opacity: 0.7; }
 
 .amount {
@@ -173,22 +166,61 @@ button.plain:hover { text-decoration: underline; }
     white-space: nowrap;
 }
 .list .row + .row { box-shadow: inset 16px 1px 0 -0.5px var(--surface), inset 0 1px 0 0 var(--line); }
-.list select {
-    flex: 1;
-    min-width: 0;
-    width: auto;
+.list button.row {
+    width: 100%;
     margin: 0;
-    overflow: hidden;
-    padding: 14px 18px 14px 0;
-    background-color: transparent;
-    background-position: right 0 center;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='13'%3E%3Cpath d='M1.5 1.5l5 5-5 5' fill='none' stroke='%23a1a1a6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    color: var(--muted);
-    text-align: right;
-    text-align-last: right;
-    text-overflow: ellipsis;
-    border: 0;
+    border-radius: 0;
+    background: none;
+    text-align: left;
 }
+.list button.row:hover { background: none; }
+.list button.row:active { transform: none; opacity: 0.6; }
+.list .row span {
+    overflow: hidden;
+    padding-right: 18px;
+    color: var(--muted);
+    text-overflow: ellipsis;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='13'%3E%3Cpath d='M1.5 1.5l5 5-5 5' fill='none' stroke='%23a1a1a6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right center;
+}
+
+dialog {
+    width: min(100%, 600px);
+    max-width: none;
+    height: min(85dvh, 720px);
+    margin: auto auto 0;
+    padding: 0;
+    border: 0;
+    border-radius: 22px 22px 0 0;
+    background: var(--surface);
+    color: var(--text);
+}
+dialog[open] { display: flex; flex-direction: column; }
+dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
+@media (min-width: 640px) {
+    dialog { margin: auto; border-radius: 22px; }
+}
+.picker-head { display: flex; gap: 12px; align-items: center; padding: 16px 16px 8px; }
+.picker-head input { margin: 0; }
+.picker-head button { margin: 0; white-space: nowrap; }
+.picker-list { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 0 0 max(16px, env(safe-area-inset-bottom)); }
+.picker-list h3 { margin: 12px 16px 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.picker-list button {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    margin: 0;
+    padding: 13px 16px;
+    border-radius: 0;
+    background: none;
+    color: var(--text);
+    font-weight: 400;
+    text-align: left;
+}
+.picker-list button:hover, .picker-list button[aria-current="true"] { background: var(--field); }
+.picker-list small { display: block; color: var(--muted); font-size: 13px; }
+.picker-list span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.picker-list p { margin: 16px; color: var(--muted); font-size: 15px; }
 
 .segmented { display: flex; background: var(--segment); border-radius: 10px; padding: 2px; margin-bottom: 14px; }
 .segmented button {
@@ -270,6 +302,7 @@ button.plain:hover { text-decoration: underline; }
 }
 
 .wallet { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 10px 0 18px; }
+.wallet .coin, .wallet .note { cursor: pointer; user-select: none; }
 .wallet label {
     display: flex;
     flex-direction: column;
@@ -328,6 +361,7 @@ button.plain:hover { text-decoration: underline; }
 
 footer {
     max-width: 600px;
+    text-align: center;
     margin: 0 auto;
     padding: 16px 20px max(48px, env(safe-area-inset-bottom));
     font-size: 12px;

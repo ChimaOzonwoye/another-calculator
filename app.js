@@ -1,7 +1,10 @@
 import { DENOMINATIONS, breakdown, decimals, pickPayment, roundCash, toAmount, toUnits } from "./cash.js";
+import { COUNTRIES, CURRENCY_NAMES } from "./currencies.js";
 
 const NOTE_COLORS = ["#e3f0ff", "#e4f6e9", "#fff1dc", "#f3e8fd", "#ffe4ea", "#e0f5f6", "#fdf6d8", "#ececf0"];
 const HISTORY_SIZE = 20;
+const RECENT_SIZE = 5;
+const FIRST_YEAR = 2026;
 const HOUR = 3600 * 1000;
 const FACTS_QUERY = (code) => `SELECT ?title WHERE {
     ?currency wdt:P498 "${code}" .
@@ -9,9 +12,11 @@ const FACTS_QUERY = (code) => `SELECT ?title WHERE {
     ?article schema:about ?currency ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?title .
 } LIMIT 1`;
 
-const names = new Intl.DisplayNames(["en"], { type: "currency" });
+const browserNames = new Intl.DisplayNames(["en"], { type: "currency" });
 const currencies = {};
 const $ = (id) => document.getElementById(id);
+const paying = () => $("currency").dataset.code;
+const homeCode = () => $("home").dataset.code;
 
 function load(key, fallback) {
     try {
@@ -115,6 +120,13 @@ function money(value, code) {
     }).format(value);
 }
 
+// Accepts "7.45", "7,45" and "1,250.50"; a comma followed by one or two digits is a decimal comma.
+function parseAmount(text) {
+    let clean = text.trim().replace(/\s/g, "");
+    clean = /^\d+,\d{1,2}$/.test(clean) ? clean.replace(",", ".") : clean.replaceAll(",", "");
+    return clean === "" || isNaN(Number(clean)) ? null : Number(clean);
+}
+
 function pieces(units, code) {
     if (!DENOMINATIONS[code]) {
         return [];
@@ -196,7 +208,7 @@ function drawWallet(code) {
         for (const value of [...values].reverse()) {
             const label = document.createElement("label");
             const input = document.createElement("input");
-            Object.assign(input, { type: "number", min: "0", max: "50", className: "wallet-count" });
+            Object.assign(input, { type: "number", min: "0", max: "50", inputMode: "numeric", className: "wallet-count" });
             input.value = counts[value] ?? "0";
             input.dataset.value = value;
             label.append(tile(value, kind, code), input);
@@ -204,16 +216,25 @@ function drawWallet(code) {
         }
     }
     $("wallet").replaceChildren(...items);
-    $("pay-fields").hidden = items.length === 0;
-    $("wallet-hint").textContent = items.length
-        ? "How many of each do you have?"
+    const ready = items.length > 0;
+    $("pay-fields").hidden = !ready;
+    $("clear-wallet").hidden = !ready;
+    $("wallet-hint").textContent = ready
+        ? "Tap a note or coin to add it, or type how many you have."
         : `Notes and coins for ${c.name} are coming soon.`;
+}
+
+function saveWallet() {
+    state.wallets[paying()] = Object.fromEntries(
+        [...document.querySelectorAll(".wallet-count")].map((input) => [input.dataset.value, input.value]),
+    );
+    saveState();
 }
 
 async function drawFacts(code) {
     $("facts").hidden = true;
     const facts = await getFacts(code);
-    if (!facts || $("currency").value !== code) {
+    if (!facts || paying() !== code) {
         return;
     }
     $("facts-text").textContent = facts.extract;
@@ -221,18 +242,28 @@ async function drawFacts(code) {
     $("facts").hidden = false;
 }
 
-function setPrefix(code) {
-    const prefix = sharesDollarSign(code) ? symbol(code, "symbol") : symbol(code);
-    document.querySelectorAll(".prefix").forEach((span) => { span.textContent = prefix; });
+function setCurrency(id, code) {
+    $(id).dataset.code = code;
+    $(id).querySelector("span").textContent = `${currencies[code].name} (${code})`;
+    store(id, code);
 }
 
-function selectCurrency() {
-    const code = $("currency").value;
-    store("currency", code);
-    setPrefix(code);
+function selectCurrency(code) {
+    setCurrency("currency", code);
+    const prefix = sharesDollarSign(code) ? symbol(code, "symbol") : symbol(code);
+    document.querySelectorAll(".prefix").forEach((span) => { span.textContent = prefix; });
     clearResults();
     drawWallet(code);
     drawFacts(code);
+}
+
+async function selectHome(code) {
+    setCurrency("home", code);
+    if (state.change) {
+        state.change.converted = await convertedText(state.change.price, state.change.code);
+        show("converted", state.change.converted, "muted");
+        saveState();
+    }
 }
 
 function selectTab(tab) {
@@ -273,15 +304,15 @@ function drawPay({ code, result }) {
 }
 
 async function convertedText(price, code) {
-    const home = $("home").value;
-    if (home === code) {
+    const target = homeCode();
+    if (target === code) {
         return "";
     }
-    const rate = (await getRates(code))?.[home];
+    const rate = (await getRates(code))?.[target];
     if (!rate) {
         return "The exchange rate is unavailable right now.";
     }
-    return `The price is about ${money(Math.round(price * rate * 100) / 100, home)} at today's rate.`;
+    return `The price is about ${money(Math.round(price * rate * 100) / 100, target)} at today's rate.`;
 }
 
 function remember(entry) {
@@ -312,9 +343,8 @@ function drawHistory() {
 }
 
 function reuse(entry) {
-    if ($("currency").value !== entry.code) {
-        $("currency").value = entry.code;
-        selectCurrency();
+    if (paying() !== entry.code) {
+        selectCurrency(entry.code);
     }
     if (entry.kind === "change") {
         selectTab("change");
@@ -328,21 +358,103 @@ function reuse(entry) {
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function readAmount(id) {
-    const text = $(id).value.trim();
-    return text === "" || isNaN(Number(text)) ? null : Number(text);
+function pickerItem(code, detail) {
+    const li = document.createElement("li");
+    const button = document.createElement("button");
+    const name = document.createElement("div");
+    const tag = document.createElement("span");
+    button.type = "button";
+    button.dataset.code = code;
+    name.textContent = currencies[code].name;
+    if (detail) {
+        const small = document.createElement("small");
+        small.textContent = detail;
+        name.append(small);
+    }
+    tag.textContent = code;
+    button.append(name, tag);
+    button.setAttribute("aria-current", String(code === $($("picker").dataset.for).dataset.code));
+    li.append(button);
+    return li;
 }
 
-function amountError(error, code) {
-    return error instanceof RangeError ? error.message : `That amount does not work for ${code}.`;
+function heading(text) {
+    const h3 = document.createElement("h3");
+    h3.textContent = text;
+    return h3;
 }
+
+function drawPicker() {
+    const query = $("search").value.trim().toLowerCase();
+    const items = [];
+    if (!query) {
+        const recent = load("recent", []).filter((c) => currencies[c]);
+        if (recent.length) {
+            items.push(heading("Recent"), ...recent.map((c) => pickerItem(c)), heading("All currencies"));
+        }
+        items.push(...Object.keys(currencies).map((c) => pickerItem(c)));
+    } else {
+        const matches = new Map();
+        for (const c of Object.values(currencies)) {
+            if (c.code.toLowerCase().startsWith(query) || c.name.toLowerCase().includes(query)) {
+                matches.set(c.code, null);
+            }
+        }
+        for (const [, country, c] of COUNTRIES) {
+            if (currencies[c] && !matches.has(c) && country.toLowerCase().includes(query)) {
+                matches.set(c, `Used in ${country}`);
+            }
+        }
+        items.push(...[...matches].map(([c, detail]) => pickerItem(c, detail)));
+        if (!items.length) {
+            const empty = document.createElement("p");
+            empty.textContent = `No currency or country matches "${$("search").value.trim()}".`;
+            items.push(empty);
+        }
+    }
+    $("picker-list").replaceChildren(...items);
+}
+
+function openPicker(id) {
+    $("picker").dataset.for = id;
+    $("search").value = "";
+    drawPicker();
+    $("picker").showModal();
+    $("picker-list").scrollTop = 0;
+}
+
+$("currency").addEventListener("click", () => openPicker("currency"));
+$("home").addEventListener("click", () => openPicker("home"));
+$("search").addEventListener("input", drawPicker);
+$("picker-close").addEventListener("click", () => $("picker").close());
+$("picker").addEventListener("click", (event) => {
+    if (event.target === $("picker")) {
+        $("picker").close();
+    }
+});
+$("picker-list").addEventListener("click", (event) => {
+    const chosen = event.target.closest("button")?.dataset.code;
+    if (!chosen) {
+        return;
+    }
+    $("picker").close();
+    store("recent", [chosen, ...load("recent", []).filter((c) => c !== chosen)].slice(0, RECENT_SIZE));
+    if ($("picker").dataset.for === "currency") {
+        if (chosen !== paying()) {
+            selectCurrency(chosen);
+            count(`currency/${chosen}`);
+        }
+    } else {
+        selectHome(chosen);
+    }
+});
 
 $("change-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     clearResults();
-    const code = $("currency").value;
-    const price = readAmount("price");
-    const paid = readAmount("paid");
+    const code = paying();
+    const price = parseAmount($("price").value);
+    const paid = parseAmount($("paid").value);
     if (price === null || paid === null || price < 0 || paid < 0) {
         show("change-error", "Enter the price and the cash handed over as numbers.", "error");
         return;
@@ -355,11 +467,11 @@ $("change-form").addEventListener("submit", async (event) => {
     try {
         result = makeChange(code, price, paid);
     } catch (error) {
-        show("change-error", amountError(error, code), "error");
+        show("change-error", error.message, "error");
         return;
     }
     count(`change/${code}`);
-    state.change = { code, result, converted: "" };
+    state.change = { code, price, result, converted: "" };
     drawChange(state.change);
     remember({ kind: "change", code, price, paid, result: result.change });
     state.change.converted = await convertedText(price, code);
@@ -370,8 +482,8 @@ $("change-form").addEventListener("submit", async (event) => {
 $("pay-form").addEventListener("submit", (event) => {
     event.preventDefault();
     clearResults();
-    const code = $("currency").value;
-    const price = readAmount("pay-price");
+    const code = paying();
+    const price = parseAmount($("pay-price").value);
     if (price === null || price <= 0) {
         show("pay-error", "Enter the price as a number above zero.", "error");
         return;
@@ -387,7 +499,7 @@ $("pay-form").addEventListener("submit", (event) => {
     try {
         result = planPayment(code, price, wallet);
     } catch (error) {
-        show("pay-error", amountError(error, code), "error");
+        show("pay-error", error.message, "error");
         return;
     }
     if (!result) {
@@ -408,17 +520,19 @@ for (const id of ["price", "paid", "pay-price"]) {
     });
 }
 
-$("wallet").addEventListener("input", (event) => {
-    const code = $("currency").value;
-    state.wallets[code] = { ...state.wallets[code], [event.target.dataset.value]: event.target.value };
-    saveState();
+$("wallet").addEventListener("input", saveWallet);
+$("wallet").addEventListener("click", (event) => {
+    const input = event.target.closest(".coin, .note")?.parentElement.querySelector("input");
+    if (input) {
+        event.preventDefault();
+        input.value = Math.min(50, (Number(input.value) || 0) + 1);
+        saveWallet();
+    }
 });
-
-$("currency").addEventListener("change", () => {
-    selectCurrency();
-    count(`currency/${$("currency").value}`);
+$("clear-wallet").addEventListener("click", () => {
+    document.querySelectorAll(".wallet-count").forEach((input) => { input.value = "0"; });
+    saveWallet();
 });
-$("home").addEventListener("change", () => store("home", $("home").value));
 $("tab-change").addEventListener("click", () => selectTab("change"));
 $("tab-pay").addEventListener("click", () => selectTab("pay"));
 $("clear-history").addEventListener("click", () => {
@@ -431,14 +545,28 @@ window.addEventListener("online", showConnection);
 window.addEventListener("offline", showConnection);
 window.addEventListener("appinstalled", () => count("install"));
 
+function localCurrency() {
+    for (const tag of navigator.languages ?? []) {
+        const region = new Intl.Locale(tag).maximize().region;
+        const match = COUNTRIES.find(([code]) => code === region);
+        if (match && currencies[match[2]]) {
+            return match[2];
+        }
+    }
+    return "USD";
+}
+
 async function start() {
+    const year = new Date().getFullYear();
+    $("years").textContent = year > FIRST_YEAR ? `${FIRST_YEAR}–${year}` : FIRST_YEAR;
+
     const live = await getRates("USD");
     const codes = new Set([...Object.keys(DENOMINATIONS), ...Object.keys(live ?? {})]);
     const list = [...codes].map((code) => {
         const money = DENOMINATIONS[code];
         return {
             code,
-            name: names.of(code),
+            name: CURRENCY_NAMES[code] ?? browserNames.of(code),
             notes: money ? money.notes.map((v) => toAmount(v, code)) : [],
             coins: money ? money.coins.map((v) => toAmount(v, code)) : [],
         };
@@ -447,17 +575,13 @@ async function start() {
     for (const c of list) {
         currencies[c.code] = c;
     }
-    for (const id of ["currency", "home"]) {
-        $(id).replaceChildren(...list.map((c) => new Option(`${c.name} (${c.code})`, c.code)));
-    }
-    const pick = (key, fallback) => (currencies[load(key, null)] ? load(key, null) : fallback);
-    $("currency").value = pick("currency", "EUR");
-    $("home").value = pick("home", "USD");
 
-    const code = $("currency").value;
-    setPrefix(code);
-    drawWallet(code);
-    drawFacts(code);
+    const saved = (key, fallback) => (currencies[load(key, null)] ? load(key, null) : fallback);
+    const code = saved("currency", "EUR");
+    const kept = { change: state.change, pay: state.pay };
+    selectCurrency(code);
+    setCurrency("home", saved("home", localCurrency()));
+    Object.assign(state, kept);
     for (const [id, value] of Object.entries(state.inputs)) {
         $(id).value = value;
     }
@@ -468,6 +592,7 @@ async function start() {
     if (state.pay?.code === code) {
         drawPay(state.pay);
     }
+    saveState();
     drawHistory();
     showConnection();
     if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) {

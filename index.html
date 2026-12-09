@@ -26,12 +26,8 @@
     <p id="offline" class="error" hidden>You're offline. Change and what to pay still work. Rates and facts come back when you reconnect.</p>
 
     <div class="card list">
-        <label class="row">Paying in
-            <select id="currency"></select>
-        </label>
-        <label class="row">Home currency
-            <select id="home"></select>
-        </label>
+        <button id="currency" class="row" type="button" data-code="">Paying in <span></span></button>
+        <button id="home" class="row" type="button" data-code="">Home currency <span></span></button>
     </div>
 
     <div class="segmented" role="tablist">
@@ -63,7 +59,10 @@
 
     <div id="pay-panel" hidden>
         <form id="pay-form" class="card" novalidate>
-            <p id="wallet-hint" class="muted">How many of each do you have?</p>
+            <div class="head">
+                <p id="wallet-hint" class="muted">Tap a note or coin to add it, or type how many you have.</p>
+                <button id="clear-wallet" class="plain" type="button">Clear</button>
+            </div>
             <div id="wallet" class="wallet"></div>
             <div id="pay-fields">
                 <label>Price
@@ -97,9 +96,17 @@
     </section>
 </main>
 
+<dialog id="picker" aria-label="Choose a currency">
+    <div class="picker-head">
+        <input id="search" type="search" placeholder="Search currency or country" autocomplete="off" enterkeyhint="search">
+        <button id="picker-close" class="plain" type="button">Cancel</button>
+    </div>
+    <ul id="picker-list" class="picker-list"></ul>
+</dialog>
+
 <footer>
     <p>Rates by <a href="https://www.exchangerate-api.com">ExchangeRate-API</a>, updated daily, so converted prices are estimates. Facts from Wikipedia. Notes and coins can change; check with the vendor before you pay.</p>
-    <p><a class="owner" href="https://chimaozonwoye.github.io/portfolio/">&copy; 2026 Chima Ozonwoye. All rights reserved.</a></p>
+    <p><a class="owner" href="https://chimaozonwoye.github.io/portfolio/">&copy; <span id="years">2026</span> Chima Ozonwoye</a></p>
 </footer>
 
 <script type="module" src="app.js"></script>
