@@ -22,4 +22,3 @@ Think of it as a guide to a new currency, where you select the currency and how 
 3. **Change:** enter the price and the cash you hand over, then tap Get change.
 4. **What to pay:** enter how many of each note and coin you have and the price, then tap Show what to pay.
 
-Credits to Claude, who did the heavy lifting here.
