@@ -18,9 +18,12 @@ const $ = (id) => document.getElementById(id);
 const paying = () => $("currency").dataset.code;
 const homeCode = () => $("home").dataset.code;
 
+// The site shares its origin with the rest of chimaozonwoye.github.io, so keys carry a prefix.
+const KEY = (name) => `another-calculator:${name}`;
+
 function load(key, fallback) {
     try {
-        return JSON.parse(localStorage.getItem(key)) ?? fallback;
+        return JSON.parse(localStorage.getItem(KEY(key))) ?? fallback;
     } catch {
         return fallback;
     }
@@ -28,7 +31,7 @@ function load(key, fallback) {
 
 function store(key, value) {
     try {
-        localStorage.setItem(key, JSON.stringify(value));
+        localStorage.setItem(KEY(key), JSON.stringify(value));
     } catch {
         // Storage is full or blocked; the app still works, it just won't remember.
     }

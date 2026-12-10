@@ -184,6 +184,15 @@ test("facts follow the currency and hide when unavailable", async ({ page }) => 
     await expect(fresh.locator("#facts")).toBeHidden();
 });
 
+test("saved data is kept under the app's own keys", async ({ page }) => {
+    await open(page);
+    await getChange(page, 20, 100);
+    await expect(page.locator("#history-list li")).toHaveCount(1);
+    const keys = await page.evaluate(() => Object.keys(localStorage));
+    expect(keys.length).toBeGreaterThan(0);
+    expect(keys.every((key) => key.startsWith("another-calculator:"))).toBe(true);
+});
+
 test("history stays and runs again", async ({ page }) => {
     await open(page, "JPY");
     await getChange(page, 700, 1000);

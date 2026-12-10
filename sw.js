@@ -1,4 +1,5 @@
-const CACHE = "another-calculator-v2";
+const PREFIX = "another-calculator-";
+const CACHE = `${PREFIX}v3`;
 const SHELL = ["./", "style.css", "app.js", "cash.js", "currencies.js", "manifest.webmanifest", "icons/logo.svg"];
 
 self.addEventListener("install", (event) => {
@@ -7,7 +8,9 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
     event.waitUntil(caches.keys().then((keys) =>
-        Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))));
+        Promise.all(keys
+            .filter((key) => key.startsWith(PREFIX) && key !== CACHE)
+            .map((key) => caches.delete(key)))));
 });
 
 self.addEventListener("fetch", (event) => {

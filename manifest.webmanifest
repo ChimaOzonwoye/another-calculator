@@ -1,4 +1,5 @@
 {
+    "id": "./",
     "name": "Another Calculator",
     "short_name": "Another Calc",
     "start_url": "./",
