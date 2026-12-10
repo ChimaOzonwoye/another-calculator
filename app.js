@@ -604,6 +604,11 @@ async function start() {
     }
 }
 
+// Some Android browsers draw installed apps under the status and navigation bars without reporting their size.
+if (matchMedia("(display-mode: standalone)").matches && innerHeight >= screen.height - 1) {
+    document.documentElement.classList.add("under-bars");
+}
+
 if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
 }

@@ -14,11 +14,18 @@
     --tray-muted: #a1a1a6;
     --tray-accent: #2997ff;
     --red: #e30000;
+    --top: env(safe-area-inset-top, 0px);
+    --bottom: env(safe-area-inset-bottom, 0px);
     color-scheme: light;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "Segoe UI", Roboto, Arial, sans-serif;
     color: var(--text);
     background: var(--bg);
     -webkit-font-smoothing: antialiased;
+}
+
+.under-bars {
+    --top: max(env(safe-area-inset-top, 0px), 24px);
+    --bottom: max(env(safe-area-inset-bottom, 0px), 48px);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -66,6 +73,7 @@ a:hover { text-decoration: underline; }
     backdrop-filter: saturate(180%) blur(20px);
     -webkit-backdrop-filter: saturate(180%) blur(20px);
     border-bottom: 0.5px solid var(--line);
+    padding-top: var(--top);
 }
 .bar nav {
     max-width: 600px;
@@ -85,7 +93,7 @@ main {
     width: 100%;
     max-width: 600px;
     margin: 0 auto;
-    padding: 20px 20px 64px;
+    padding: 20px 20px calc(64px + var(--bottom));
 }
 h2 { font-size: 21px; font-weight: 600; letter-spacing: -0.02em; margin: 0 0 8px; }
 .intro { font-size: 15px; color: var(--muted); margin: 0 0 16px; padding-left: 4px; }
@@ -215,7 +223,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
 .picker-head { display: flex; gap: 12px; align-items: center; padding: 16px 16px 8px; }
 .picker-head input { margin: 0; }
 .picker-head button { margin: 0; white-space: nowrap; }
-.picker-list { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 0 0 16px; }
+.picker-list { flex: 1; overflow-y: auto; list-style: none; margin: 0; padding: 0 0 calc(16px + var(--bottom)); }
 .picker-list h3 { margin: 12px 16px 4px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .picker-list button {
     display: flex;
@@ -377,7 +385,7 @@ footer {
     right: 0;
     bottom: 0;
     left: 0;
-    padding: 8px 20px;
+    padding: 8px 20px calc(8px + var(--bottom));
     text-align: center;
     font-size: 12px;
     color: var(--muted);

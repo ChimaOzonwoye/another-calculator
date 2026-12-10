@@ -184,6 +184,20 @@ test("facts follow the currency and hide when unavailable", async ({ page }) => 
     await expect(fresh.locator("#facts")).toBeHidden();
 });
 
+test("installed app keeps clear of the system bars", async ({ page }) => {
+    await page.addInitScript(() => {
+        const real = window.matchMedia.bind(window);
+        window.matchMedia = (query) => query === "(display-mode: standalone)" ? { ...real(query), matches: true } : real(query);
+    });
+    await open(page);
+    const header = await page.locator(".bar").boundingBox();
+    const logo = await page.locator(".bar .brand").boundingBox();
+    const footer = await page.locator("footer .owner").boundingBox();
+    const height = page.viewportSize().height;
+    expect(logo.y - header.y).toBeGreaterThanOrEqual(24);
+    expect(height - (footer.y + footer.height)).toBeGreaterThanOrEqual(48);
+});
+
 test("saved data is kept under the app's own keys", async ({ page }) => {
     await open(page);
     await getChange(page, 20, 100);
