@@ -261,7 +261,7 @@ async function selectHome(code) {
     setCurrency("home", code);
     if (state.change) {
         state.change.converted = await convertedText(state.change.price, state.change.code);
-        showConverted(state.change.converted);
+        show("converted", state.change.converted, "muted");
         saveState();
     }
 }
@@ -286,13 +286,8 @@ function drawChange({ code, result, converted }) {
     }
     show("change-note", notes.join(" "), "muted");
     drawPieces("change-pieces", result.pieces, code);
-    showConverted(converted);
+    show("converted", converted, "muted");
     $("change-result").hidden = false;
-}
-
-function showConverted(text) {
-    show("converted", text, "muted");
-    $("rates-credit").hidden = !text.startsWith("The price");
 }
 
 function drawPay({ code, result }) {
@@ -481,7 +476,7 @@ $("change-form").addEventListener("submit", async (event) => {
     drawChange(state.change);
     remember({ kind: "change", code, price, paid, result: result.change });
     state.change.converted = await convertedText(price, code);
-    showConverted(state.change.converted);
+    show("converted", state.change.converted, "muted");
     saveState();
 });
 
